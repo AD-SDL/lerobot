@@ -23,7 +23,7 @@ from ..config import RobotConfig
 @dataclass
 class Vega1PFollowerConfig(RobotConfig):
     """
-    Configuration for the Dexmate Vega 1 Pro (f5d6 hands/end effectors) as LeRobot follower.
+    Configuration for the Dexmate Vega 1 Pro (DexGripper end effectors) as LeRobot follower.
 
     Only determines which components can be commanded and recorded by LeRobot.
     Dexcontrol has a separate config file used for initialization and control.
@@ -38,10 +38,12 @@ class Vega1PFollowerConfig(RobotConfig):
     # All components here must also be enabled with Dexcontrol, but Dexcontrol can have additional components (unlisted here) enabled without error.
     with_left_arm: bool = True
     with_right_arm: bool = True
-    with_left_hand: bool = False # ***10/01/2026: *_f5d6 ROBOT_CONFIG uses hands, but hands currently ERRORing, so temp. disabled.
-    with_right_hand: bool = False
-    with_right_gripper: bool = True # ***11/16/2026: Changed default launch ROBOT_CONFIG to *_gripper while hands being repaired.
-    with_left_gripper: bool = True
+    # End effectors are DexGrippers (F5D6 hands retired by Dexmate). The flags are named
+    # with_left_hand/with_right_hand because upstream (dexcontrol/omniteleop) exposes the
+    # gripper under the `left_hand`/`right_hand` component -- keeping flag == component key
+    # keeps the component filter simple. "hand" here means the 1-DOF gripper.
+    with_left_hand: bool = True
+    with_right_hand: bool = True
     with_head: bool = True
     with_torso: bool = True
 

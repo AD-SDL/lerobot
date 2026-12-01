@@ -31,10 +31,10 @@ class VegaExoJoyconConfig(TeleoperatorConfig):
     # This needs to mirror the follower's `with_*` flags (`vega_1p_follower_config.py`), as the teleoperator must emit every key the robot declares.
     with_left_arm: bool = True
     with_right_arm: bool = True
-    with_left_hand: bool = False # ***10/01/2026: *_f5d6 ROBOT_CONFIG uses hands, but hands currently ERRORing, so temp. disabled.
-    with_right_hand: bool = False
-    with_left_gripper: bool = True # ***11/16/2026 Switched out hands for grippers while former being repaired.
-    with_right_gripper: bool = True
+    # DexGrippers (F5D6 hands retired by Dexmate). Named with_left_hand/with_right_hand to
+    # match the upstream component key ("hand" == the gripper). Must mirror the follower.
+    with_left_hand: bool = True
+    with_right_hand: bool = True
     with_head: bool = True
     with_torso: bool = True
     with_chassis: bool = True # Mobile base velocity (base.vx/vy/wz).

@@ -35,14 +35,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-VEGA_FINGERS: list[str] = [
-    "th",
-    "ff",
-    "mf",
-    "rf",
-    "lf",
-]
-
 # Joint names per component. Hardcoded in so features still callable regardless of connection.
 VEGA_JOINTS: dict[str, list[str]] = {
     "left_arm": [f"L_arm_j{i}" for i in range(1, 8)],
@@ -51,14 +43,15 @@ VEGA_JOINTS: dict[str, list[str]] = {
     "torso": [f"torso_j{i}" for i in range(1, 4)],
 }
 
-VEGA_HANDS: dict[str, list[str]] = {
-    "left_hand": [f"L_{VEGA_FINGERS[i]}_j1" for i in range(5)] + ["L_th_j0"],
-    "right_hand": [f"R_{VEGA_FINGERS[i]}_j1" for i in range(5)] + ["R_th_j0"],   
-}
-
+# DexGrippers (1-DOF each). Dexmate dropped the F5D6 hands; grippers are the only end
+# effector now. Upstream (dexcontrol/dexbot-utils) registers the gripper under the
+# attribute names `left_hand`/`right_hand` even in the gripper config, and omniteleop
+# streams it under those same keys -- so the component KEY must stay `left_hand`/
+# `right_hand` (that's what getattr(self.robot, comp) and the teleop stream expect).
+# The with_left_hand/with_right_hand config flags gate these keys ("hand" == the gripper).
 VEGA_GRIPPERS: dict[str, list[str]] = {
-    "left_hand": [f"L_gripper_j1"],
-    "right_hand": [f"R_gripper_j1"],   
+    "left_hand": ["L_gripper_j1"],
+    "right_hand": ["R_gripper_j1"],
 }
 
 VEGA_CAMERAS: dict[str, tuple[str, str | None, int]] = {
@@ -98,7 +91,7 @@ VEGA_CHASSIS_STATE: list[str] = [
 VEGA_CHASSIS_JOINTS: list[str] = ["L_wheel_j1", "R_wheel_j1", "L_wheel_j2", "R_wheel_j2"]
 
 class Vega1PFollower(Robot):
-    """Dexmate Vega 1 Pro Follower with F5D6 Hands (5 Fingers, 6 DOF)."""
+    """Dexmate Vega 1 Pro Follower with DexGrippers (1-DOF end effectors)."""
 
     config_class = Vega1PFollowerConfig
     name = "vega_1p_follower"
@@ -109,17 +102,14 @@ class Vega1PFollower(Robot):
         self.config = config
         self.robot: DexRobot | None = None
 
-        # Build the per-instance joint map from the module-level globals. Must be a
-        # fresh dict (not |= on VEGA_JOINTS): |= would (a) make VEGA_JOINTS a local
-        # here -> UnboundLocalError on the RHS read, and (b) mutate the shared global
-        # in place, leaking hand/gripper keys across instances. Grippers replace hands
-        # only when grippers are on and hands are off; otherwise use the hand joints.
-        hand_or_gripper = (
-            VEGA_GRIPPERS
-            if self.config.with_left_gripper and not self.config.with_left_hand
-            else VEGA_HANDS
-        )
-        vega_joints = {**VEGA_JOINTS, **hand_or_gripper}
+        # Build the per-instance joint map. Fresh dict (never mutate the module globals).
+        # The end effectors are DexGrippers, but the component is keyed left_hand/right_hand
+        # (required: dexcontrol/omniteleop expose it under that name; see VEGA_GRIPPERS), and
+        # the gating flag is with_left_hand/with_right_hand to match. Flag name == component
+        # key == upstream name, so the simple with_<component> lookup is correct for every
+        # component. (Keeping flag and key identical is what avoids the historical bug where
+        # a gripper keyed left_hand was dropped by a mismatched gripper-named flag.)
+        vega_joints = {**VEGA_JOINTS, **VEGA_GRIPPERS}
 
         self.components: dict[str, list[str]] = {
             comp: joints

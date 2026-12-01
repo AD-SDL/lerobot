@@ -21,7 +21,7 @@ import time
 from typing import Any
 
 from lerobot.lerobot_types import RobotAction
-from lerobot.robots.vega_1p_follower.vega_1p_follower import VEGA_BASE_VEL, VEGA_JOINTS, VEGA_HANDS, VEGA_GRIPPERS
+from lerobot.robots.vega_1p_follower.vega_1p_follower import VEGA_BASE_VEL, VEGA_JOINTS, VEGA_GRIPPERS
 from lerobot.utils.decorators import check_if_not_connected
 from lerobot.utils.errors import DeviceAlreadyConnectedError, DeviceNotConnectedError
 
@@ -71,19 +71,17 @@ class VegaExoJoycon(Teleoperator):
 
         self.config = config
 
-        # Build a fresh per-instance joint map; never |= onto the imported VEGA_JOINTS
-        # (that both makes it local -> UnboundLocalError on the RHS read, and mutates
-        # the follower's shared global in place). Grippers replace hands only when
-        # grippers are on and hands are off; otherwise use the hand joints.
-        hand_or_gripper = (
-            VEGA_GRIPPERS
-            if self.config.with_left_gripper and not self.config.with_left_hand
-            else VEGA_HANDS
-        )
-        vega_joints = {**VEGA_JOINTS, **hand_or_gripper}
+        # Build a fresh per-instance joint map (never mutate the imported globals).
+        # End effectors are DexGrippers, keyed left_hand/right_hand (upstream + omniteleop
+        # stream use those keys) and gated by with_left_hand/with_right_hand -- flag name ==
+        # component key, so the simple with_<component> lookup works. Must mirror the
+        # follower's component map exactly. F5D6 hands are retired.
+        vega_joints = {**VEGA_JOINTS, **VEGA_GRIPPERS}
 
         self.components: dict[str, list[str]] = {
-            comp: joints for comp, joints in vega_joints.items() if getattr(config, f"with_{comp}")
+            comp: joints
+            for comp, joints in vega_joints.items()
+            if getattr(config, f"with_{comp}")
         }
 
         self._node: Any | None = None

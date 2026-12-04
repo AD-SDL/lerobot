@@ -81,4 +81,4 @@ class Vega1PFollowerConfig(RobotConfig):
     max_base_linear_velocity: float = 0.4 # Chassis velocity ceilings.
     max_base_angular_velocity: float = 0.8
     stop_base_on_disconnect: bool = True # Sends a zero chassis velocity (stop moving) and stop commanding on disconnect).
-    use_external_commands: bool = False # For when only recording with LeRobot (i.e., driving robot via omnitelelop/exoskeleton, recording with LeRobot).
+    use_external_commands: bool = True # For when only recording with LeRobot (i.e., driving robot via omnitelelop/exoskeleton, recording with LeRobot).

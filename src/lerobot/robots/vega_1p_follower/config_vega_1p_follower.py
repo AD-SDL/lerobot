@@ -68,8 +68,8 @@ class Vega1PFollowerConfig(RobotConfig):
     # Frame height and width (pixels) for different Dexsensor camera types.
     head_camera_height: int = 600 # ZED (left rgb, right rgb, depth).
     head_camera_width: int = 960
-    wrist_camera_height: int = 720 # ZED X One
-    wrist_camera_width: int = 1280
+    wrist_camera_height: int = 600 # ZED X One GS, SVGA (matches the Nano dexsensor config)
+    wrist_camera_width: int = 960
     base_camera_height: int = 480 # USB
     base_camera_width: int = 640
 
